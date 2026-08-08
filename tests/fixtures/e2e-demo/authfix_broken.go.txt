@@ -1,0 +1,10 @@
+package authdemo
+
+// IsTimedOut reports whether an operation that has been running for
+// elapsedSeconds should be considered timed out relative to timeoutSeconds.
+//
+// This is the deliberately buggy version: the comparison is inverted, so a
+// session that has genuinely expired is reported as still active.
+func IsTimedOut(elapsedSeconds, timeoutSeconds int) bool {
+	return elapsedSeconds < timeoutSeconds
+}

@@ -1,0 +1,16 @@
+{
+  "session_id": "fixture-claude-session-1",
+  "transcript_path": "/tmp/fixture/transcript.jsonl",
+  "cwd": "/tmp/fixture/repo",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/tmp/fixture/repo/internal/example/example.go",
+    "old_string": "func Old() {}",
+    "new_string": "func New() {}"
+  },
+  "tool_response": {
+    "file_path": "/tmp/fixture/repo/internal/example/example.go",
+    "success": true
+  }
+}

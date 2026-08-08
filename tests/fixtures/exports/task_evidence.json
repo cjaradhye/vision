@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "repository": "repo_0000000000000000000001",
+  "task": {
+    "task_id": "task_0000000000000000000001",
+    "repository_id": "repo_0000000000000000000001",
+    "title": "Fix authentication timeout",
+    "state": "stopped",
+    "started_at": "2026-01-01T10:00:00Z",
+    "stopped_at": "2026-01-01T11:00:00Z"
+  },
+  "events": [
+    {
+      "event_id": "evt_0000000000000000000001",
+      "repository_id": "repo_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "session_id": null,
+      "timestamp": "2026-01-01T10:00:00Z",
+      "sequence": 1,
+      "actor": "vision",
+      "event_type": "task_started",
+      "status": "completed",
+      "payload": {
+        "title": "Fix authentication timeout"
+      },
+      "blob_digest": null
+    },
+    {
+      "event_id": "evt_0000000000000000000002",
+      "repository_id": "repo_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "session_id": "sess_0000000000000000000001",
+      "timestamp": "2026-01-01T10:01:00Z",
+      "sequence": 2,
+      "actor": "claude",
+      "event_type": "tool_post_use",
+      "status": "completed",
+      "payload": {
+        "tool_name": "Edit"
+      },
+      "blob_digest": "aaaa000000000000000000000000000000000000000000000000000000001111"
+    },
+    {
+      "event_id": "evt_0000000000000000000003",
+      "repository_id": "repo_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "session_id": "sess_0000000000000000000001",
+      "timestamp": "2026-01-01T10:02:00Z",
+      "sequence": 3,
+      "actor": "vision",
+      "event_type": "file_change",
+      "status": "observed",
+      "payload": {
+        "change_type": "modified",
+        "path": "auth.go"
+      },
+      "blob_digest": null
+    },
+    {
+      "event_id": "evt_0000000000000000000004",
+      "repository_id": "repo_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "session_id": null,
+      "timestamp": "2026-01-01T10:03:00Z",
+      "sequence": 4,
+      "actor": "vision",
+      "event_type": "commit_created",
+      "status": "observed",
+      "payload": {
+        "commit_sha": "deadbeef00000000000000000000000000000000"
+      },
+      "blob_digest": null
+    }
+  ],
+  "sessions": [
+    {
+      "session_id": "sess_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "command": "claude",
+      "started_at": "2026-01-01T10:01:00Z",
+      "ended_at": "2026-01-01T10:02:00Z",
+      "exit_code": 0,
+      "terminal_size": null,
+      "pty_blob_digest": "bbbb000000000000000000000000000000000000000000000000000000002222"
+    }
+  ],
+  "workspace_changes": [
+    {
+      "snapshot_id": "wsnap_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "session_id": "sess_0000000000000000000001",
+      "captured_at": "2026-01-01T10:02:00Z",
+      "path": "auth.go",
+      "change_type": "modified",
+      "attribution": "session-associated",
+      "before_digest": null,
+      "after_digest": null
+    }
+  ],
+  "commits": [
+    {
+      "link_id": "clink_0000000000000000000001",
+      "repository_id": "repo_0000000000000000000001",
+      "task_id": "task_0000000000000000000001",
+      "commit_sha": "deadbeef00000000000000000000000000000000",
+      "branch": "main",
+      "committed_at": "2026-01-01T10:03:00Z",
+      "linked_at": "2026-01-01T10:03:00Z"
+    }
+  ],
+  "limitations": [
+    {
+      "kind": "missing_blob",
+      "detail": "event evt_0000000000000000000005: no blob persisted for digest cccc000000000000000000000000000000000000000000000000000000003333",
+      "event_id": "evt_0000000000000000000005",
+      "digest": "cccc000000000000000000000000000000000000000000000000000000003333"
+    }
+  ]
+}

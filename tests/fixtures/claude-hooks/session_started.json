@@ -1,0 +1,7 @@
+{
+  "session_id": "fixture-claude-session-1",
+  "transcript_path": "/tmp/fixture/transcript.jsonl",
+  "cwd": "/tmp/fixture/repo",
+  "hook_event_name": "SessionStart",
+  "source": "startup"
+}
