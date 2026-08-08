@@ -56,4 +56,11 @@ inferred value.
 `task_started`, `task_stopped`, `session_started`, `session_ended`, `pty_input`, `pty_output`,
 `prompt_submitted`, `tool_pre_use`, `tool_post_use`, `tool_failure`, `hook_file_changed`,
 `permission_decision`, `command_started`, `command_finished`, `workspace_snapshot`,
-`file_change`, `test_result`, `commit_created`, and `hook_unknown`.
+`file_change`, `commit_created`, and `hook_unknown`.
+
+Test/command pass-fail evidence is carried by `command_started`/`command_finished`'s
+`exit_code` payload field rather than a dedicated `test_result` type: Vision has no test-output
+parser, so a distinct type would imply structured knowledge Vision does not actually derive
+(see the constitution's Evidence Over Inference principle). A future capability that parses
+test-runner output (e.g. `go test`, `pytest`) into a real structured result may reintroduce a
+`test_result` type at that point.
