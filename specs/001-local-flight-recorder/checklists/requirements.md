@@ -65,6 +65,11 @@
 - [x] CHK014 Does the plan and quickstart define fixture-based requirements coverage for external PTY behavior, recorded Claude hook JSON, filesystem boundaries, and temporary Git repositories? [Coverage, Plan §Technical Context, Quickstart §Automated Validation]
 - [x] CHK015 Does the query/export contract make the TUI read-only and require it to share the deterministic read/query layer with CLI and export views? [Consistency, Contract §query-export-contract, Spec §Capability 8]
 
+## Vision MVP Scope and Data Model Traceability
+
+- [x] CHK016 Does the specification explicitly bound the MVP to one local developer and Claude Code as the sole first-class AI integration, rather than a general multi-tool or multi-user scope? [Completeness, Spec §Scope, Spec §Assumptions, Spec §FR-021, Spec §FR-022, Spec §Out of Scope]
+- [x] CHK017 Does the data model's relational linkage (task_id/session_id/blob_digest fields on Session, Event, Workspace Snapshot, File Change, and Commit Link) formally connect PTY evidence, hook evidence, workspace snapshots, command/test results, and commit links, rather than relying only on narrative description? [Traceability, Data Model §Session, §Event, §Workspace Snapshot, §File Change, §Commit Link]
+
 ## Review Notes
 
 - Reviewed `spec.md`, `plan.md`, `data-model.md`, all four contract files, and `quickstart.md` on
@@ -73,3 +78,14 @@
   items complete.
 - All 15 new items include a spec, plan, data-model, contract, or quickstart traceability
   reference; the prior checklist content is preserved unchanged.
+- Re-reviewed on 2026-08-08 against the same verification list (product value, scope
+  boundedness, eight capability coverage, clarification markers, testability, independent
+  Given/When/Then scenarios, failure isolation, evidence-to-event-model connectivity,
+  deterministic ordering, event/hook contracts, plan's Go/macOS/SQLite/blob/PTY boundaries,
+  PTY/hook fixture coverage, and TUI read-only/query-layer sharing). All 15 prior items still
+  pass with no regressions; CHK001–CHK015 already covered every point in that list except two
+  finer-grained angles, which were added as CHK016 (explicit local/Claude-Code-only scope
+  boundedness, as distinct from general scope separation) and CHK017 (formal data-model
+  relational linkage across evidence classes, as distinct from the narrative end-to-end
+  scenario already checked by CHK009). Both new items pass on review of `data-model.md` and
+  `spec.md`; no source artifact changes were required.
