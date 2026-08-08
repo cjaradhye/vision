@@ -28,7 +28,7 @@ A software developer debugging work performed with Claude Code in a Git reposito
 - A generic command wrapper with Claude Code as the first-class integration.
 - Interactive PTY capture and documented Claude Code hooks for prompt, tool, permission,
   file, and session events.
-- Hybrid filesystem notification and debounced snapshot tracking.
+- Debounced workspace snapshot tracking at task, session, and command boundaries.
 - Automatic local post-commit linking that never changes commit contents.
 - Timeline, inspection, history, search, JSON and Markdown export, and read-only TUI
   browsing.
@@ -182,7 +182,8 @@ retained as unknown structured events.
 differences through debounced snapshots at meaningful task, session, and command boundaries.
 It never asserts unsupported authorship.
 
-**Technical Design**: Filesystem notifications trigger debounced rescans; snapshots compute
+**Technical Design**: Debounced snapshots are captured at task, session, and command boundaries
+(`vision start`/`vision stop`, and before/after each `vision run`); snapshots compute
 path-level differences against the previous snapshot and append workspace/file-change events.
 Changes use only `session-associated` or `unattributed` attribution labels. Snapshot errors
 are recorded as limitations and do not prevent other paths or the observed command from
@@ -192,8 +193,9 @@ continuing.
 
 1. **Given** a baseline snapshot, **When** a file is created, modified, or deleted, **Then**
    the next settled snapshot records the corresponding change.
-2. **Given** many notifications for one edit, **When** the debounce period settles, **Then**
-   Vision records one stable observation rather than unbounded duplicates.
+2. **Given** several edits to one file between two boundary snapshots, **When** the second
+   snapshot settles, **Then** Vision records one stable observation rather than unbounded
+   duplicates.
 3. **Given** a file change whose actor is not directly observable, **When** it is displayed,
    **Then** the attribution is `unattributed`, never a human or AI percentage.
 4. **Given** a change observed during a correlated session, **When** it is displayed, **Then**
@@ -382,9 +384,9 @@ working tree.
 
 1. **Given** a tracked repository snapshot, **When** a file is created, modified, or deleted,
    **Then** the next debounced snapshot records the corresponding observable file change.
-2. **Given** repeated filesystem notifications for one edit, **When** the debounce window
-   settles, **Then** Vision records one stable change observation rather than an unbounded
-   duplicate sequence.
+2. **Given** repeated edits to one file between two boundary snapshots, **When** the debounce
+   window settles, **Then** Vision records one stable change observation rather than an
+   unbounded duplicate sequence.
 3. **Given** a file is changed by an unrecognized actor, **When** Vision displays the
    change, **Then** it labels the change as observable and unattributed rather than claiming
    Claude Code or human authorship.
@@ -556,8 +558,9 @@ verify that no filesystem, Git, task, or evidence mutation occurs.
   payload references, and typed payload data.
 - **FR-010**: Vision MUST use SQLite for structured metadata and local content-addressed
   blobs for large raw payloads under repository-local Vision storage.
-- **FR-011**: Vision MUST track workspace changes through filesystem notifications and
-  debounced snapshots, recording created, modified, deleted, and unchanged observations at
+- **FR-011**: Vision MUST track workspace changes through debounced snapshots captured at
+  task, session, and command boundaries, recording created, modified, deleted, and unchanged
+  observations at
   task, session, and command boundaries where applicable.
 - **FR-012**: Vision MUST label file changes with evidence-based attribution such as
   session-associated or unattributed and MUST NOT claim definitive AI-versus-human
