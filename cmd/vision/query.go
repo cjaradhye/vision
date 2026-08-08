@@ -4,8 +4,16 @@ import (
 	"fmt"
 	"os"
 
+	"golang.org/x/term"
+
 	"vision/internal/render"
 )
+
+// wantColor reports whether ANSI styling should be emitted when writing to
+// f: f must be a real terminal, and NO_COLOR (no-color.org) must be unset.
+func wantColor(f *os.File) bool {
+	return term.IsTerminal(int(f.Fd())) && os.Getenv("NO_COLOR") == ""
+}
 
 // runTimeline implements `vision timeline [--task <task-id>]`.
 func runTimeline(args []string, stdout, stderr *os.File) int {
@@ -22,7 +30,7 @@ func runTimeline(args []string, stdout, stderr *os.File) int {
 	}
 	defer db.Close()
 
-	if err := render.RunTimeline(stdout, db, repositoryID, taskID); err != nil {
+	if err := render.RunTimeline(stdout, db, repositoryID, taskID, wantColor(stdout)); err != nil {
 		fmt.Fprintf(stderr, "vision: timeline: %v\n", err)
 		return 1
 	}
@@ -44,7 +52,7 @@ func runInspect(args []string, stdout, stderr *os.File) int {
 	}
 	defer db.Close()
 
-	if err := render.RunInspect(stdout, db, repositoryID, repoRoot, target); err != nil {
+	if err := render.RunInspect(stdout, db, repositoryID, repoRoot, target, wantColor(stdout)); err != nil {
 		fmt.Fprintf(stderr, "vision: inspect: %v\n", err)
 		return 1
 	}
@@ -65,7 +73,7 @@ func runHistory(args []string, stdout, stderr *os.File) int {
 	}
 	defer db.Close()
 
-	if err := render.RunHistory(stdout, db, repositoryID); err != nil {
+	if err := render.RunHistory(stdout, db, repositoryID, wantColor(stdout)); err != nil {
 		fmt.Fprintf(stderr, "vision: history: %v\n", err)
 		return 1
 	}
@@ -87,7 +95,7 @@ func runSearch(args []string, stdout, stderr *os.File) int {
 	}
 	defer db.Close()
 
-	if err := render.RunSearch(stdout, db, repositoryID, queryText); err != nil {
+	if err := render.RunSearch(stdout, db, repositoryID, queryText, wantColor(stdout)); err != nil {
 		fmt.Fprintf(stderr, "vision: search: %v\n", err)
 		return 1
 	}

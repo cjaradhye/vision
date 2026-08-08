@@ -1,0 +1,8 @@
+{
+  "session_id": "fixture-claude-session-1",
+  "transcript_path": "/tmp/fixture/transcript.jsonl",
+  "cwd": "/tmp/fixture/repo",
+  "hook_event_name": "SessionEnd",
+  "reason": "logout",
+  "vision_fixture_note": "simulates a SessionEnd payload delivered late/out-of-order relative to a SessionStart that has not yet arrived; Vision must still record it on its own append sequence rather than waiting for delivery order"
+}

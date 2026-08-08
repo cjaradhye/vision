@@ -8,6 +8,7 @@ import (
 	"vision/internal/recorder"
 	"vision/internal/repository"
 	"vision/internal/storage"
+	"vision/internal/workspace"
 )
 
 // Ingest implements the full `vision hook ingest` pipeline: read stdin,
@@ -110,4 +111,19 @@ func Ingest(stdin io.Reader) {
 		})
 		return appendErr
 	})
+
+	// A file-editing tool just completed: capture a workspace snapshot right
+	// now instead of waiting for the next session/task/command boundary, so
+	// the file-change evidence appears immediately rather than only at the
+	// end of the `vision run` session. Capture is already fully fail-open
+	// internally (internal/workspace/recorder.go) and never panics.
+	if normalized.Category == CategoryFileChange {
+		(&workspace.Recorder{
+			DB:           db,
+			Blobs:        blobStore,
+			Diag:         diag,
+			RepoRoot:     repo.RootPath,
+			RepositoryID: ctx.RepositoryID,
+		}).Capture(ctx.TaskID, ctx.SessionID)
+	}
 }

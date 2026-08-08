@@ -1,0 +1,16 @@
+{
+  "session_id": "fixture-claude-session-1",
+  "transcript_path": "/tmp/fixture/transcript.jsonl",
+  "cwd": "/tmp/fixture/repo",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "go test ./...",
+    "description": "Run the test suite"
+  },
+  "tool_response": {
+    "stdout": "ok  \tvision/internal/example\t0.004s\n",
+    "stderr": "",
+    "exit_code": 0
+  }
+}

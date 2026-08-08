@@ -10,7 +10,7 @@ import (
 
 func TestFrame_TaskList(t *testing.T) {
 	m := NewModel(fixtureTasks())
-	joined := strings.Join(Frame(m), "\n")
+	joined := strings.Join(Frame(m, false), "\n")
 	if !strings.Contains(joined, "task-1") {
 		t.Errorf("expected task list frame to contain task-1, got:\n%s", joined)
 	}
@@ -20,8 +20,8 @@ func TestFrame_Timeline(t *testing.T) {
 	m := NewModel(fixtureTasks())
 	m.Handle(ActionEnter)
 	m.SetEvidenceSet(buildFixtureEvidenceSet())
-	joined := strings.Join(Frame(m), "\n")
-	if !strings.Contains(joined, "== Timeline ==") {
+	joined := strings.Join(Frame(m, false), "\n")
+	if !strings.Contains(joined, "Events") {
 		t.Errorf("expected timeline frame, got:\n%s", joined)
 	}
 }
@@ -31,7 +31,7 @@ func TestFrame_Detail(t *testing.T) {
 	m.Handle(ActionEnter)
 	m.SetEvidenceSet(buildFixtureEvidenceSet())
 	m.Handle(ActionEnter) // drill into the first row's detail
-	joined := strings.Join(Frame(m), "\n")
+	joined := strings.Join(Frame(m, false), "\n")
 	if !strings.Contains(joined, "== Event ==") {
 		t.Errorf("expected detail frame, got:\n%s", joined)
 	}
@@ -40,7 +40,7 @@ func TestFrame_Detail(t *testing.T) {
 func TestFrame_Quit(t *testing.T) {
 	m := NewModel(fixtureTasks())
 	m.Handle(ActionQuit)
-	joined := strings.Join(Frame(m), "\n")
+	joined := strings.Join(Frame(m, false), "\n")
 	if joined != "Goodbye." {
 		t.Errorf("expected quit frame, got:\n%s", joined)
 	}
@@ -48,7 +48,7 @@ func TestFrame_Quit(t *testing.T) {
 
 func TestFrame_DetailWithNothingSelectedIsExplicit(t *testing.T) {
 	m := &Model{Screen: ScreenDetail}
-	joined := strings.Join(Frame(m), "\n")
+	joined := strings.Join(Frame(m, false), "\n")
 	if !strings.Contains(joined, "Nothing selected.") {
 		t.Errorf("expected explicit empty detail state, got:\n%s", joined)
 	}
@@ -70,11 +70,13 @@ func TestWriteFrame_ClearsScreenAndTruncatesToSize(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("expected 2 lines for rows=3, got %d: %v", len(got), got)
 	}
-	if got[0] != "short" {
+	// First line is always reset (no ANSI codes to begin with, but always added).
+	if !strings.HasPrefix(got[0], "short") {
 		t.Errorf("expected first line unmodified, got %q", got[0])
 	}
-	if len(got[1]) != 10 {
-		t.Errorf("expected second line truncated to 10 cols, got %q (%d chars)", got[1], len(got[1]))
+	// Second line is truncated with ellipsis and ends with reset.
+	if !strings.Contains(got[1], "…") {
+		t.Errorf("expected second line truncated with ellipsis, got %q", got[1])
 	}
 }
 
@@ -82,7 +84,8 @@ func TestWriteFrame_DefaultsForNonPositiveSize(t *testing.T) {
 	var buf bytes.Buffer
 	WriteFrame(&buf, []string{"a", "b"}, 0, 0)
 	out := buf.String()
-	if !strings.Contains(out, "a\r\n") || !strings.Contains(out, "b\r\n") {
+	// Lines now have reset codes appended, so look for "a" and "b" anywhere in the output.
+	if !strings.Contains(out, "a") || !strings.Contains(out, "b") {
 		t.Fatalf("expected both lines rendered under the default size, got: %q", out)
 	}
 }

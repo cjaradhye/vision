@@ -6,7 +6,7 @@ import (
 )
 
 func TestRenderTaskList_EmptyState(t *testing.T) {
-	lines := RenderTaskList(nil, 0)
+	lines := RenderTaskList(nil, 0, false)
 	found := false
 	for _, l := range lines {
 		if l == "No tasks recorded." {
@@ -21,8 +21,8 @@ func TestRenderTaskList_EmptyState(t *testing.T) {
 func TestRenderTaskList_MarksSelectedRow(t *testing.T) {
 	tasks := fixtureTasks()
 
-	selectedFirst := RenderTaskList(tasks, 0)
-	selectedSecond := RenderTaskList(tasks, 1)
+	selectedFirst := RenderTaskList(tasks, 0, false)
+	selectedSecond := RenderTaskList(tasks, 1, false)
 
 	var firstRow0, firstRow1, secondRow0, secondRow1 string
 	for _, l := range selectedFirst {
@@ -42,22 +42,24 @@ func TestRenderTaskList_MarksSelectedRow(t *testing.T) {
 		}
 	}
 
+	// When color=false (monochrome), selected rows start with "> " prefix and unselected with "  ".
+	// We don't have reverse video marker, so check the leading pattern.
 	if !strings.HasPrefix(firstRow0, "> ") {
-		t.Errorf("expected task-1 marked selected when index=0, got %q", firstRow0)
+		t.Errorf("expected task-1 marked selected when index=0 (should have > prefix), got %q", firstRow0)
 	}
 	if !strings.HasPrefix(firstRow1, "  ") || strings.HasPrefix(firstRow1, "> ") {
-		t.Errorf("expected task-2 unmarked when index=0, got %q", firstRow1)
+		t.Errorf("expected task-2 unmarked when index=0 (should have   prefix), got %q", firstRow1)
 	}
 	if !strings.HasPrefix(secondRow1, "> ") {
-		t.Errorf("expected task-2 marked selected when index=1, got %q", secondRow1)
+		t.Errorf("expected task-2 marked selected when index=1 (should have > prefix), got %q", secondRow1)
 	}
-	if strings.HasPrefix(secondRow0, "> ") {
-		t.Errorf("expected task-1 unmarked when index=1, got %q", secondRow0)
+	if !strings.HasPrefix(secondRow0, "  ") || strings.HasPrefix(secondRow0, "> ") {
+		t.Errorf("expected task-1 unmarked when index=1 (should have   prefix), got %q", secondRow0)
 	}
 }
 
 func TestRenderTaskList_ContainsTaskFields(t *testing.T) {
-	lines := RenderTaskList(fixtureTasks(), 0)
+	lines := RenderTaskList(fixtureTasks(), 0, false)
 	joined := strings.Join(lines, "\n")
 	for _, want := range []string{"task-1", "task-2", "Fix auth", "Fix timeout", "stopped", "active", "commits=1", "commits=0"} {
 		if !strings.Contains(joined, want) {

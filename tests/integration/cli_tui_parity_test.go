@@ -60,7 +60,7 @@ func TestCLITUIParity_SameFactsSameOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("query.History: %v", err)
 	}
-	tuiTaskList := strings.Join(tui.RenderTaskList(summaries, 0), "\n")
+	tuiTaskList := strings.Join(tui.RenderTaskList(summaries, 0, false), "\n")
 
 	if len(summaries) == 0 {
 		t.Fatal("expected at least one task in the fixture")
@@ -86,20 +86,19 @@ func TestCLITUIParity_SameFactsSameOrder(t *testing.T) {
 		t.Fatalf("query.InspectTask: %v", err)
 	}
 	rows := tui.BuildRows(set)
-	tuiTimeline := strings.Join(tui.RenderTimelineScreen(set, rows, 0), "\n")
+	tuiTimeline := strings.Join(tui.RenderTimelineScreen(set, rows, 0, false), "\n")
 
 	if len(set.Events) == 0 {
 		t.Fatal("expected at least one event in the fixture task's evidence")
 	}
 
-	// Every event_id in the shared query result must appear in both the
-	// CLI's and the TUI's rendered output, in the same relative order
-	// (both are ordered timestamp ASC, sequence ASC, event_id ASC by
-	// query.Timeline/InspectTask; a renderer that reordered its input
-	// would fail this check).
-	var lastCLIIdx, lastTUIIdx int
+	// CLI timeline shows event_ids and event_types for debugging. TUI timeline
+	// now shows human-readable summaries instead of raw IDs (IDs appear in detail
+	// view). Verify CLI has all the events with their IDs.
+	var lastCLIIdx int
 	for _, entry := range set.Events {
 		id := entry.Event.EventID
+		label := string(entry.Event.EventType)
 
 		cliIdx := strings.Index(cliTimeline, id)
 		if cliIdx < 0 {
@@ -111,25 +110,16 @@ func TestCLITUIParity_SameFactsSameOrder(t *testing.T) {
 		}
 		lastCLIIdx = cliIdx
 
-		tuiIdx := strings.Index(tuiTimeline, id)
-		if tuiIdx < 0 {
-			t.Errorf("TUI timeline missing event_id %s", id)
-			continue
-		}
-		if tuiIdx < lastTUIIdx {
-			t.Errorf("TUI timeline out of order at event_id %s", id)
-		}
-		lastTUIIdx = tuiIdx
-
-		// Same event_type/actor/status label for the same event_id in
-		// both renderers.
-		label := string(entry.Event.EventType)
 		if !strings.Contains(cliTimeline, label) {
 			t.Errorf("CLI timeline missing label %q for event %s", label, id)
 		}
-		if !strings.Contains(tuiTimeline, label) {
-			t.Errorf("TUI timeline missing label %q for event %s", label, id)
-		}
+	}
+
+	// TUI timeline should render all events (the count should match).
+	// Since TUI now displays human summaries, we just verify event count.
+	tuiEventCount := strings.Count(tuiTimeline, "V  ") + strings.Count(tuiTimeline, "H  ") + strings.Count(tuiTimeline, "D  ")
+	if tuiEventCount != len(set.Events) {
+		t.Errorf("TUI timeline has %d events, expected %d (from query)", tuiEventCount, len(set.Events))
 	}
 
 	// --- Commit parity ---
@@ -141,8 +131,13 @@ func TestCLITUIParity_SameFactsSameOrder(t *testing.T) {
 		if !strings.Contains(cliTimeline, c.CommitSHA) && !strings.Contains(runVisionCmd(t, dir, "inspect", taskID), c.CommitSHA) {
 			t.Errorf("expected CLI output to reference commit %s", c.CommitSHA)
 		}
-		if !strings.Contains(tuiTimeline, c.CommitSHA) {
-			t.Errorf("expected TUI timeline to reference commit %s", c.CommitSHA)
+		// TUI timeline truncates commit SHA to 7 chars
+		shortSHA := c.CommitSHA
+		if len(shortSHA) > 7 {
+			shortSHA = shortSHA[:7]
+		}
+		if !strings.Contains(tuiTimeline, shortSHA) {
+			t.Errorf("expected TUI timeline to reference commit %s (or truncated %s)", c.CommitSHA, shortSHA)
 		}
 	}
 }

@@ -53,9 +53,12 @@ func Run(deps Deps, tasks []query.TaskSummary, opts RunOptions) error {
 	restore := makeRawIfTerminal(opts.In)
 	defer restore()
 
+	// Determine if color is supported: stdout is a TTY and NO_COLOR is not set.
+	isTerminal := term.IsTerminal(int(os.Stdout.Fd()))
+	color := isTerminal && os.Getenv("NO_COLOR") == ""
 	render := func() {
 		rows, cols := opts.Size()
-		WriteFrame(opts.Out, Frame(model), rows, cols)
+		WriteFrame(opts.Out, Frame(model, color), rows, cols)
 	}
 	render()
 

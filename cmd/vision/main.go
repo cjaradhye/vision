@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	"vision/internal/claudehooks"
@@ -14,6 +15,7 @@ import (
 	"vision/internal/pty"
 	"vision/internal/query"
 	"vision/internal/recorder"
+	"vision/internal/render"
 	"vision/internal/repository"
 	"vision/internal/storage"
 	"vision/internal/tui"
@@ -121,6 +123,7 @@ func runInit(stdout, stderr *os.File) int {
 	}
 
 	installGitPostCommitHook(outcome.GitDir, stderr)
+	installClaudeHooks(outcome.RepoRoot, stderr)
 
 	if outcome.AlreadyInitialized {
 		fmt.Fprintf(stdout, "Vision is already initialized for %s (repository %s).\n", outcome.RepoRoot, outcome.RepositoryID)
@@ -144,6 +147,22 @@ func installGitPostCommitHook(gitDir string, stderr *os.File) {
 	}
 	if err := git.InstallPostCommitHook(gitDir, visionBinary); err != nil {
 		fmt.Fprintf(stderr, "vision: init: warning: could not install Git post-commit hook: %v\n", err)
+	}
+}
+
+// installClaudeHooks merges Vision's documented-hook entries into the project's
+// .claude/settings.json so Claude Code will invoke `vision hook ingest` during
+// sessions. It never fails `vision init`: a hook-install problem is reported as
+// a diagnostic to stderr, matching Safe Failure.
+func installClaudeHooks(repoRoot string, stderr *os.File) {
+	visionBinary, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(stderr, "vision: init: warning: could not resolve vision binary path for Claude hooks install: %v\n", err)
+		return
+	}
+	settingsPath := filepath.Join(repoRoot, ".claude", "settings.json")
+	if err := claudehooks.Install(settingsPath, visionBinary); err != nil {
+		fmt.Fprintf(stderr, "vision: init: warning: could not install Claude hooks: %v\n", err)
 	}
 }
 
@@ -304,7 +323,7 @@ func runStatus(stdout, stderr *os.File) int {
 	fmt.Fprintf(stdout, "Task:       %s\n", task.Title)
 	fmt.Fprintf(stdout, "ID:         %s\n", task.TaskID)
 	fmt.Fprintf(stdout, "State:      %s\n", task.State)
-	fmt.Fprintf(stdout, "Started at: %s\n", task.StartedAt.Format(time.RFC3339))
+	fmt.Fprintf(stdout, "Started at: %s\n", render.FormatLocal(task.StartedAt, time.RFC3339))
 	return 0
 }
 

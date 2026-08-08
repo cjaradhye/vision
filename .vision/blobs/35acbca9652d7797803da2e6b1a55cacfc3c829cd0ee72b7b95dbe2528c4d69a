@@ -1,0 +1,7 @@
+package authdemo
+
+// IsTimedOut reports whether an operation that has been running for
+// elapsedSeconds should be considered timed out relative to timeoutSeconds.
+func IsTimedOut(elapsedSeconds, timeoutSeconds int) bool {
+	return elapsedSeconds >= timeoutSeconds
+}

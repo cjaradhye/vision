@@ -1,0 +1,73 @@
+# Vision
+
+> Vision is a local flight recorder for Claude Code sessions. It records the observable evidence behind AI-assisted code changes: raw terminal I/O, Claude Code hooks, file changes, test results, and Git commits—all queryable, searchable, and exportable, with zero network dependency or accounts.
+
+**Key principles:**
+- Local-first: All data stays in `.vision/` under your project
+- Evidence-based: Captures only observable facts, never claims authorship percentages
+- Fail-open: Recording failures never block your work
+- Simple: Single Go binary, SQLite + blobs, no framework dependencies
+
+## Getting Started
+
+- [README.md](README.md): Quick start guide, common workflows, CLI reference
+- [specs/001-local-flight-recorder/quickstart.md](specs/001-local-flight-recorder/quickstart.md): Manual validation steps and checkpoint breakdown
+
+## Specification & Design
+
+- [specs/001-local-flight-recorder/spec.md](specs/001-local-flight-recorder/spec.md): Feature specification, scope, design decisions, and clarifications
+- [specs/001-local-flight-recorder/plan.md](specs/001-local-flight-recorder/plan.md): Architecture, tech stack (Go, SQLite, blobs), event model, and CLI design
+- [specs/001-local-flight-recorder/data-model.md](specs/001-local-flight-recorder/data-model.md): Event schema, entities, relationships, and storage layout
+
+## Contracts & Technical Boundaries
+
+- [specs/001-local-flight-recorder/contracts/cli-contract.md](specs/001-local-flight-recorder/contracts/cli-contract.md): CLI commands, boundary rules, determinism, and error handling
+- [specs/001-local-flight-recorder/contracts/event-contract.md](specs/001-local-flight-recorder/contracts/event-contract.md): Append-only event model, field definitions, initial event types, and ordering rules
+- [specs/001-local-flight-recorder/contracts/hook-contract.md](specs/001-local-flight-recorder/contracts/hook-contract.md): Documented Claude Code hook categories, payloads, and ingestion contract
+- [specs/001-local-flight-recorder/contracts/query-export-contract.md](specs/001-local-flight-recorder/contracts/query-export-contract.md): Timeline, inspect, search, and export output formats
+
+## Capabilities (Feature Areas)
+
+- [specs/001-local-flight-recorder/capabilities/01-repository-storage.md](specs/001-local-flight-recorder/capabilities/01-repository-storage.md): SQLite + blob storage initialization and safety
+- [specs/001-local-flight-recorder/capabilities/02-task-lifecycle.md](specs/001-local-flight-recorder/capabilities/02-task-lifecycle.md): Explicit task boundaries and state management
+- [specs/001-local-flight-recorder/capabilities/03-pty-runner.md](specs/001-local-flight-recorder/capabilities/03-pty-runner.md): PTY capture, byte fidelity, signal handling
+- [specs/001-local-flight-recorder/capabilities/04-claude-hooks.md](specs/001-local-flight-recorder/capabilities/04-claude-hooks.md): Hook ingestion, normalization, correlation with sessions
+- [specs/001-local-flight-recorder/capabilities/05-workspace-evidence.md](specs/001-local-flight-recorder/capabilities/05-workspace-evidence.md): Snapshot diffing, file change tracking, attribution labels
+- [specs/001-local-flight-recorder/capabilities/06-git-linking.md](specs/001-local-flight-recorder/capabilities/06-git-linking.md): Post-commit hook, automatic linking, non-destructive
+- [specs/001-local-flight-recorder/capabilities/07-query-export.md](specs/001-local-flight-recorder/capabilities/07-query-export.md): Timeline, inspect, history, search, JSON/Markdown export
+- [specs/001-local-flight-recorder/capabilities/08-read-only-tui.md](specs/001-local-flight-recorder/capabilities/08-read-only-tui.md): Terminal UI, navigation, read-only guarantees
+
+## Evidence & Problem Solving
+
+- [old-docs/POA.md](old-docs/POA.md): Hackathon plan of action, 12-point definition of done, and scope boundaries
+- [specs/001-local-flight-recorder/converge.md](specs/001-local-flight-recorder/converge.md): End-to-end verification results, POA checklist status, and validation summary
+
+## Implementation & Testing
+
+- [specs/001-local-flight-recorder/tasks.md](specs/001-local-flight-recorder/tasks.md): Complete task breakdown (86 tasks across 9 phases) with dependencies and execution status
+- [Makefile](Makefile): Build, test, and validation targets
+- [scripts/check.sh](scripts/check.sh): Automated quality checks (gofmt, vet, test, build)
+
+## Code Structure
+
+- [cmd/vision/main.go](cmd/vision/main.go): CLI dispatch and all command handlers
+- [internal/storage/](internal/storage/): SQLite database, migrations, identity, sequence, blobs
+- [internal/recorder/](internal/recorder/): Event append, PTY transcript, fail-open diagnostics
+- [internal/pty/](internal/pty/): PTY runner, terminal handling, signal forwarding
+- [internal/claudehooks/](internal/claudehooks/): Hook ingestion, normalization, correlation, installer
+- [internal/workspace/](internal/workspace/): Snapshot, diffing, attribution, recorder
+- [internal/git/](internal/git/): Repository discovery, post-commit hook installer, commit linking
+- [internal/query/](internal/query/): Timeline, inspect, history, search (shared read-only layer)
+- [internal/render/](internal/render/): CLI, JSON export, Markdown export, classification
+- [internal/tui/](internal/tui/): Read-only terminal UI, navigation, rendering
+- [tests/](tests/): Integration tests, fixtures (interactive CLI, hook JSON, exports)
+
+## Constitution & Principles
+
+- [.specify/memory/constitution.md](.specify/memory/constitution.md): Five core principles, project constraints, development workflow, governance
+
+## Optional Resources
+
+- [specs/001-local-flight-recorder/research.md](specs/001-local-flight-recorder/research.md): Technical research and decision context
+- [specs/001-local-flight-recorder/clarifications.md](specs/001-local-flight-recorder/clarifications.md): Resolved clarification questions from specification phase
+- [specs/001-local-flight-recorder/checklists/requirements.md](specs/001-local-flight-recorder/checklists/requirements.md): Requirements quality checklist

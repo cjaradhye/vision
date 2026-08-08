@@ -35,9 +35,9 @@ func writeMarkdownHeader(w io.Writer, set *query.EvidenceSet) {
 	fmt.Fprintf(w, "- Repository: `%s`\n", set.RepositoryID)
 	fmt.Fprintf(w, "- Task ID: `%s`\n", t.TaskID)
 	fmt.Fprintf(w, "- State: `%s`\n", t.State)
-	fmt.Fprintf(w, "- Started at: %s\n", t.StartedAt.UTC().Format(time.RFC3339))
+	fmt.Fprintf(w, "- Started at: %s\n", FormatLocal(t.StartedAt, time.RFC3339))
 	if t.StoppedAt != nil {
-		fmt.Fprintf(w, "- Stopped at: %s\n", t.StoppedAt.UTC().Format(time.RFC3339))
+		fmt.Fprintf(w, "- Stopped at: %s\n", FormatLocal(*t.StoppedAt, time.RFC3339))
 	}
 	fmt.Fprintln(w)
 }
@@ -54,7 +54,7 @@ func writeMarkdownTimeline(w io.Writer, entries []query.TimelineEntry) {
 		e := entry.Event
 		category := ClassifyEvent(e.EventType)
 		fmt.Fprintf(w, "- `%s` **%s** _[%s]_ actor=%s status=%s (`%s`)",
-			e.Timestamp.UTC().Format(time.RFC3339Nano), e.EventType, category, e.Actor, e.Status, e.EventID)
+			FormatLocal(e.Timestamp, time.RFC3339Nano), e.EventType, category, e.Actor, e.Status, e.EventID)
 		if e.TaskID != nil {
 			fmt.Fprintf(w, " task=`%s`", *e.TaskID)
 		}
@@ -84,10 +84,10 @@ func writeMarkdownSessions(w io.Writer, sessions []query.Session) {
 		}
 		ended := "—"
 		if s.EndedAt != nil {
-			ended = s.EndedAt.UTC().Format(time.RFC3339)
+			ended = FormatLocal(*s.EndedAt, time.RFC3339)
 		}
 		fmt.Fprintf(w, "- `%s` command=`%s` started=%s ended=%s exit=%s\n",
-			s.SessionID, s.Command, s.StartedAt.UTC().Format(time.RFC3339), ended, exit)
+			s.SessionID, s.Command, FormatLocal(s.StartedAt, time.RFC3339), ended, exit)
 		if s.PTYBlobDigest != nil {
 			fmt.Fprintf(w, "  - %s: raw transcript `sha256:%s`\n", CategoryRawEvidence, *s.PTYBlobDigest)
 		}
@@ -105,7 +105,7 @@ func writeMarkdownWorkspaceChanges(w io.Writer, changes []query.WorkspaceChange)
 	}
 	for _, c := range changes {
 		fmt.Fprintf(w, "- `%s` **%s** _(%s)_ `%s`\n",
-			c.CapturedAt.UTC().Format(time.RFC3339), c.ChangeType, c.Attribution, c.Path)
+			FormatLocal(c.CapturedAt, time.RFC3339), c.ChangeType, c.Attribution, c.Path)
 	}
 	fmt.Fprintln(w)
 }
@@ -120,7 +120,7 @@ func writeMarkdownCommits(w io.Writer, commits []query.Commit) {
 	}
 	for _, c := range commits {
 		fmt.Fprintf(w, "- `%s` branch=`%s` committed=%s linked=%s\n",
-			c.CommitSHA, c.Branch, c.CommittedAt.UTC().Format(time.RFC3339), c.LinkedAt.UTC().Format(time.RFC3339))
+			c.CommitSHA, c.Branch, FormatLocal(c.CommittedAt, time.RFC3339), FormatLocal(c.LinkedAt, time.RFC3339))
 	}
 	fmt.Fprintln(w)
 }

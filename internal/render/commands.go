@@ -12,22 +12,24 @@ import (
 // (optionally narrowed to taskID) and writes its CLI rendering to w. It
 // performs no mutation: it only reads and renders already-recorded
 // evidence, per contracts/cli-contract.md's read-command boundary rule.
-func RunTimeline(w io.Writer, db *sql.DB, repositoryID string, taskID *string) error {
+// colored controls whether ANSI styling is emitted.
+func RunTimeline(w io.Writer, db *sql.DB, repositoryID string, taskID *string, colored bool) error {
 	entries, limitations, err := query.Timeline(db, repositoryID, query.Filter{TaskID: taskID})
 	if err != nil {
 		return fmt.Errorf("timeline: %w", err)
 	}
-	RenderTimeline(w, entries, limitations)
+	RenderTimeline(w, entries, limitations, colored)
 	return nil
 }
 
 // RunInspect resolves target as either a task_id or a commit SHA/HEAD
 // (task IDs are tried first, since they are unambiguous and never
 // collide with a Git SHA's hex-digit shape) and writes the resulting
-// EvidenceSet's CLI rendering to w.
-func RunInspect(w io.Writer, db *sql.DB, repositoryID, repoRoot, target string) error {
+// EvidenceSet's CLI rendering to w. colored controls whether ANSI styling
+// is emitted.
+func RunInspect(w io.Writer, db *sql.DB, repositoryID, repoRoot, target string, colored bool) error {
 	if set, err := query.InspectTask(db, repositoryID, target); err == nil {
-		RenderInspect(w, set)
+		RenderInspect(w, set, colored)
 		return nil
 	}
 
@@ -35,29 +37,29 @@ func RunInspect(w io.Writer, db *sql.DB, repositoryID, repoRoot, target string) 
 	if err != nil {
 		return fmt.Errorf("inspect: %q is neither a known task_id nor a resolvable commit: %w", target, err)
 	}
-	RenderInspect(w, set)
+	RenderInspect(w, set, colored)
 	return nil
 }
 
 // RunHistory resolves History for repositoryID and writes its CLI
-// rendering to w.
-func RunHistory(w io.Writer, db *sql.DB, repositoryID string) error {
+// rendering to w. colored controls whether ANSI styling is emitted.
+func RunHistory(w io.Writer, db *sql.DB, repositoryID string, colored bool) error {
 	summaries, err := query.History(db, repositoryID)
 	if err != nil {
 		return fmt.Errorf("history: %w", err)
 	}
-	RenderHistory(w, summaries)
+	RenderHistory(w, summaries, colored)
 	return nil
 }
 
 // RunSearch resolves Search for repositoryID and queryText and writes its
-// CLI rendering to w.
-func RunSearch(w io.Writer, db *sql.DB, repositoryID, queryText string) error {
+// CLI rendering to w. colored controls whether ANSI styling is emitted.
+func RunSearch(w io.Writer, db *sql.DB, repositoryID, queryText string, colored bool) error {
 	entries, err := query.Search(db, repositoryID, queryText)
 	if err != nil {
 		return fmt.Errorf("search: %w", err)
 	}
-	RenderSearch(w, queryText, entries)
+	RenderSearch(w, queryText, entries, colored)
 	return nil
 }
 

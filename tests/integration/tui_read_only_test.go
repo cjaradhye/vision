@@ -183,8 +183,9 @@ func TestVisionTUI_PerformsNoMutation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("vision tui: %v (%s)", err, out)
 	}
-	if !strings.Contains(string(out), "== Timeline ==") {
-		t.Fatalf("expected the scripted navigation to reach the timeline screen, got:\n%s", out)
+	// The TUI timeline screen now shows "Events" instead of "== Timeline ==".
+	if !strings.Contains(string(out), "Events") {
+		t.Fatalf("expected the scripted navigation to reach the timeline screen with 'Events' header, got:\n%s", out)
 	}
 
 	after := snapshotRepo(t, dir)

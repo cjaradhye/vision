@@ -11,7 +11,7 @@ func TestRenderTimelineGolden(t *testing.T) {
 	set := buildFixtureEvidenceSet()
 
 	var buf bytes.Buffer
-	RenderTimeline(&buf, set.Events, nil)
+	RenderTimeline(&buf, set.Events, nil, false)
 
 	want := `2026-01-01T10:00:00Z  [vision observation] task_started           actor=vision   status=completed event_id=evt_0000000000000000000001 task_id=task_0000000000000000000001 ("Fix authentication timeout")
 2026-01-01T10:01:00Z  [structured enrichment] tool_post_use          actor=claude   status=completed event_id=evt_0000000000000000000002 task_id=task_0000000000000000000001 ("Fix authentication timeout") session_id=sess_0000000000000000000001
@@ -29,7 +29,7 @@ None.
 
 func TestRenderTimelineEmpty(t *testing.T) {
 	var buf bytes.Buffer
-	RenderTimeline(&buf, nil, nil)
+	RenderTimeline(&buf, nil, nil, false)
 
 	want := "No events recorded.\n== Limitations ==\nNone.\n"
 	if buf.String() != want {
@@ -43,7 +43,7 @@ func TestRenderTimelineWithLimitations(t *testing.T) {
 	eventID := "evt_x"
 	RenderTimeline(&buf, nil, []query.Limitation{
 		{Kind: query.LimitationMissingBlob, Detail: "missing thing", EventID: &eventID, Digest: &digest},
-	})
+	}, false)
 
 	want := "No events recorded.\n== Limitations ==\n- [missing_blob] missing thing\n"
 	if buf.String() != want {
@@ -55,7 +55,7 @@ func TestRenderInspectGolden(t *testing.T) {
 	set := buildFixtureEvidenceSet()
 
 	var buf bytes.Buffer
-	RenderInspect(&buf, set)
+	RenderInspect(&buf, set, false)
 
 	got := buf.String()
 
@@ -87,7 +87,7 @@ func TestRenderInspectGolden(t *testing.T) {
 
 func TestRenderInspectNoTask(t *testing.T) {
 	var buf bytes.Buffer
-	RenderInspect(&buf, &query.EvidenceSet{RepositoryID: "repo_1"})
+	RenderInspect(&buf, &query.EvidenceSet{RepositoryID: "repo_1"}, false)
 
 	got := buf.String()
 	if !bytes.Contains([]byte(got), []byte("No task associated with this evidence.")) {
@@ -99,7 +99,7 @@ func TestRenderHistoryGolden(t *testing.T) {
 	set := buildFixtureEvidenceSet()
 
 	var buf bytes.Buffer
-	RenderHistory(&buf, []query.TaskSummary{{Task: *set.Task, CommitCount: 1}})
+	RenderHistory(&buf, []query.TaskSummary{{Task: *set.Task, CommitCount: 1}}, false)
 
 	want := "task_0000000000000000000001  stopped   started=2026-01-01T10:00:00Z stopped=2026-01-01T11:00:00Z  commits=1  \"Fix authentication timeout\"\n"
 	if buf.String() != want {
@@ -109,7 +109,7 @@ func TestRenderHistoryGolden(t *testing.T) {
 
 func TestRenderHistoryEmpty(t *testing.T) {
 	var buf bytes.Buffer
-	RenderHistory(&buf, nil)
+	RenderHistory(&buf, nil, false)
 	if buf.String() != "No tasks recorded.\n" {
 		t.Fatalf("got %q", buf.String())
 	}
@@ -119,7 +119,7 @@ func TestRenderSearchGolden(t *testing.T) {
 	set := buildFixtureEvidenceSet()
 
 	var buf bytes.Buffer
-	RenderSearch(&buf, "auth", set.Events[:1])
+	RenderSearch(&buf, "auth", set.Events[:1], false)
 
 	got := buf.String()
 	if !bytes.Contains([]byte(got), []byte(`Search results for "auth": 1 match(es)`)) {
@@ -132,7 +132,7 @@ func TestRenderSearchGolden(t *testing.T) {
 
 func TestRenderSearchNoMatches(t *testing.T) {
 	var buf bytes.Buffer
-	RenderSearch(&buf, "nothing", nil)
+	RenderSearch(&buf, "nothing", nil, false)
 
 	want := `Search results for "nothing": 0 match(es)` + "\n\n"
 	if buf.String() != want {

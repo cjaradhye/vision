@@ -113,6 +113,30 @@ func latestEventOrNil(t *testing.T, dir string) *latestEvent {
 	return &e
 }
 
+// eventOfTypeOrNil returns the most recent event row matching eventType.
+// Needed because a file-editing hook now also triggers an immediate
+// workspace snapshot capture (workspace_snapshot/file_change events with a
+// later sequence number), so "the latest event overall" is no longer always
+// "the event this fixture directly produced" for file-change fixtures.
+func eventOfTypeOrNil(t *testing.T, dir, eventType string) *latestEvent {
+	t.Helper()
+	db := openVisionDB(t, dir)
+	defer db.Close()
+
+	var e latestEvent
+	err := db.QueryRow(
+		`SELECT repository_id, task_id, session_id, actor, event_type, status, payload_json, blob_digest
+		 FROM events WHERE event_type = ? ORDER BY sequence DESC LIMIT 1`, eventType,
+	).Scan(&e.RepositoryID, &e.TaskID, &e.SessionID, &e.Actor, &e.EventType, &e.Status, &e.PayloadJSON, &e.BlobDigest)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		t.Fatalf("query event of type %q: %v", eventType, err)
+	}
+	return &e
+}
+
 func countEvents(t *testing.T, dir string) int {
 	t.Helper()
 	db := openVisionDB(t, dir)
@@ -121,6 +145,18 @@ func countEvents(t *testing.T, dir string) int {
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM events`).Scan(&n); err != nil {
 		t.Fatalf("count events: %v", err)
+	}
+	return n
+}
+
+func countEventsOfType(t *testing.T, dir, eventType string) int {
+	t.Helper()
+	db := openVisionDB(t, dir)
+	defer db.Close()
+
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM events WHERE event_type = ?`, eventType).Scan(&n); err != nil {
+		t.Fatalf("count events of type %q: %v", eventType, err)
 	}
 	return n
 }
@@ -232,7 +268,7 @@ func TestClaudeHooksIngest_NormalizesEveryKnownCategory(t *testing.T) {
 				t.Fatalf("exit code = %d, want 0 (stderr: %s)", exitCode, stderr)
 			}
 
-			event := latestEventOrNil(t, dir)
+			event := eventOfTypeOrNil(t, dir, entry.ExpectEventType)
 			if event == nil {
 				t.Fatalf("expected an event to have been recorded for %s", entry.File)
 			}
@@ -504,5 +540,70 @@ func TestClaudeHooksIngest_DelayedFixtureIsRecordedOnItsOwnSequence(t *testing.T
 	}
 	if event.EventType != "session_ended" {
 		t.Errorf("event_type = %q, want session_ended", event.EventType)
+	}
+}
+
+// TestClaudeHooksIngest_FileChangeHookTriggersImmediateSnapshot proves the
+// evidence-latency fix: ingesting a PostToolUse hook naming a file-editing
+// tool (the "file_change" category) now captures a workspace snapshot
+// immediately, in the same `vision hook ingest` invocation — not only at the
+// next `vision start`/`vision stop`/`vision run` boundary. Before this fix,
+// a file edited via a Claude tool call wouldn't show up as a file_change
+// with real before/after evidence until the enclosing `vision run` session
+// ended, which could be minutes after the edit actually happened.
+func TestClaudeHooksIngest_FileChangeHookTriggersImmediateSnapshot(t *testing.T) {
+	dir := mustGitInitRepo(t)
+	cmd := exec.Command(binPath, "init")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("vision init: %v (%s)", err, out)
+	}
+
+	// No `vision start`/`vision run` boundary has happened yet, so there is
+	// no workspace_snapshot event at all before ingestion.
+	if got := countEventsOfType(t, dir, "workspace_snapshot"); got != 0 {
+		t.Fatalf("expected no workspace_snapshot events before ingestion, got %d", got)
+	}
+
+	// Simulate the file edit actually having happened on disk, the same way
+	// a real Edit/Write tool call would leave a new file behind.
+	if err := os.WriteFile(filepath.Join(dir, "edited.go"), []byte("package example\n"), 0o644); err != nil {
+		t.Fatalf("write simulated edit: %v", err)
+	}
+
+	fixture, err := os.ReadFile(filepath.Join(hookFixturesDir(t), "hook_file_changed.json"))
+	if err != nil {
+		t.Fatalf("read fixture: %v", err)
+	}
+
+	exitCode, stderr := runHookIngest(t, dir, fixture, nil)
+	if exitCode != 0 {
+		t.Fatalf("exit code = %d, want 0 (stderr: %s)", exitCode, stderr)
+	}
+
+	// The hook event itself was recorded, same as before this fix.
+	if event := eventOfTypeOrNil(t, dir, "hook_file_changed"); event == nil {
+		t.Fatal("expected the hook_file_changed event to still be recorded")
+	}
+
+	// The new behavior: a workspace snapshot was captured in the same
+	// ingestion, with no `vision run`/`vision stop` boundary involved.
+	if got := countEventsOfType(t, dir, "workspace_snapshot"); got == 0 {
+		t.Fatal("expected an immediate workspace_snapshot event after a file_change hook, got none")
+	}
+	fileChange := eventOfTypeOrNil(t, dir, "file_change")
+	if fileChange == nil {
+		t.Fatal("expected an immediate file_change event for the newly created file")
+	}
+
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(fileChange.PayloadJSON), &payload); err != nil {
+		t.Fatalf("unmarshal file_change payload: %v", err)
+	}
+	if path, _ := payload["path"].(string); path != "edited.go" {
+		t.Errorf("file_change path = %q, want %q", path, "edited.go")
+	}
+	if changeType, _ := payload["change_type"].(string); changeType != "created" {
+		t.Errorf("file_change change_type = %q, want %q", changeType, "created")
 	}
 }

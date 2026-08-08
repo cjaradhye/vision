@@ -8,7 +8,7 @@ import (
 )
 
 func TestRenderDetail_NilSet(t *testing.T) {
-	lines := RenderDetail(nil, Row{Kind: RowEvent, Index: 0})
+	lines := RenderDetail(nil, Row{Kind: RowEvent, Index: 0}, false)
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, "Nothing selected.") {
 		t.Fatalf("expected explicit empty state, got:\n%s", joined)
@@ -17,7 +17,7 @@ func TestRenderDetail_NilSet(t *testing.T) {
 
 func TestRenderDetail_Event(t *testing.T) {
 	set := buildFixtureEvidenceSet()
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowEvent, Index: 1}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowEvent, Index: 1}, false), "\n")
 
 	for _, want := range []string{
 		"== Event ==",
@@ -40,7 +40,7 @@ func TestRenderDetail_Event(t *testing.T) {
 
 func TestRenderDetail_Session(t *testing.T) {
 	set := buildFixtureEvidenceSet()
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowSession, Index: 0}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowSession, Index: 0}, false), "\n")
 
 	for _, want := range []string{
 		"== Session ==",
@@ -57,7 +57,7 @@ func TestRenderDetail_Session(t *testing.T) {
 
 func TestRenderDetail_WorkspaceChange(t *testing.T) {
 	set := buildFixtureEvidenceSet()
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowWorkspaceChange, Index: 0}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowWorkspaceChange, Index: 0}, false), "\n")
 
 	for _, want := range []string{
 		"== Workspace Change (derived observation) ==",
@@ -73,7 +73,7 @@ func TestRenderDetail_WorkspaceChange(t *testing.T) {
 
 func TestRenderDetail_Commit(t *testing.T) {
 	set := buildFixtureEvidenceSet()
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowCommit, Index: 0}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowCommit, Index: 0}, false), "\n")
 
 	for _, want := range []string{
 		"== Commit ==",
@@ -92,7 +92,7 @@ func TestRenderDetail_UnassociatedCommit(t *testing.T) {
 	set := &query.EvidenceSet{
 		Commits: []query.Commit{{CommitSHA: "cafef00d", Branch: "main"}},
 	}
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowCommit, Index: 0}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowCommit, Index: 0}, false), "\n")
 	if !strings.Contains(joined, "unassociated") {
 		t.Errorf("expected unassociated commit note, got:\n%s", joined)
 	}
@@ -100,7 +100,7 @@ func TestRenderDetail_UnassociatedCommit(t *testing.T) {
 
 func TestRenderDetail_OutOfRangeIndexIsExplicit(t *testing.T) {
 	set := buildFixtureEvidenceSet()
-	joined := strings.Join(RenderDetail(set, Row{Kind: RowEvent, Index: 99}), "\n")
+	joined := strings.Join(RenderDetail(set, Row{Kind: RowEvent, Index: 99}, false), "\n")
 	if !strings.Contains(joined, "No event at this position.") {
 		t.Errorf("expected explicit out-of-range message, got:\n%s", joined)
 	}

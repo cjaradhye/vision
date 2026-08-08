@@ -1,0 +1,155 @@
+package tui
+
+import (
+	"fmt"
+
+	"vision/internal/render"
+)
+
+const (
+	reset   = "\x1b[0m"
+	bold    = "\x1b[1m"
+	dim     = "\x1b[2m"
+	reverse = "\x1b[7m"
+
+	colorGreen  = "\x1b[32m"
+	colorYellow = "\x1b[33m"
+	colorBlue   = "\x1b[34m"
+	colorCyan   = "\x1b[36m"
+)
+
+// categoryBadge returns a single letter + optional color code representing an
+// evidence category. The letter is the primary signal (carries meaning in
+// monochrome), color is enhancement.
+func categoryBadge(category render.EvidenceCategory, colored bool) string {
+	var letter, color string
+	switch category {
+	case render.CategoryVisionObservation:
+		letter = "V"
+		color = colorBlue
+	case render.CategoryDerivedObservation:
+		letter = "D"
+		color = colorYellow
+	case render.CategoryStructuredEnrich:
+		letter = "H"
+		color = colorCyan
+	case render.CategoryRawEvidence:
+		letter = "R"
+		color = colorGreen
+	default:
+		letter = "?"
+		color = colorGreen
+	}
+
+	if !colored {
+		return letter
+	}
+	return color + letter + reset
+}
+
+// styledBold renders text bold if color is enabled.
+func styledBold(text string, colored bool) string {
+	if !colored {
+		return text
+	}
+	return bold + text + reset
+}
+
+// styledDim renders text dim if color is enabled.
+func styledDim(text string, colored bool) string {
+	if !colored {
+		return text
+	}
+	return dim + text + reset
+}
+
+// styledReverse renders text with reverse video if color is enabled.
+func styledReverse(text string, colored bool) string {
+	if !colored {
+		return text
+	}
+	return reverse + text + reset
+}
+
+// safeLineWithReset ensures a line with ANSI codes ends with a reset, even if
+// it's about to be truncated. Call before truncating to prevent color state
+// from leaking into subsequent lines.
+func safeLineWithReset(line string) string {
+	if line == "" {
+		return line
+	}
+	// If the line already ends with a reset, leave it.
+	if len(line) >= 4 && line[len(line)-4:] == reset {
+		return line
+	}
+	return line + reset
+}
+
+// truncateVisibleWidth truncates s to fit in maxCols display columns,
+// accounting for ANSI escape sequences which occupy bytes but no visible width.
+// If truncated, appends the ellipsis string and always returns a reset code
+// at the end so color state doesn't leak.
+func truncateVisibleWidth(s string, maxCols int, ellipsis string) string {
+	if maxCols < 1 {
+		return safeLineWithReset("")
+	}
+
+	visibleWidth := 0
+	var result string
+
+	for i := 0; i < len(s); {
+		// Detect ANSI escape sequence.
+		if i < len(s)-3 && s[i] == '\x1b' && s[i+1] == '[' {
+			// Find the 'm' that ends this sequence.
+			end := i + 2
+			for end < len(s) && s[end] != 'm' {
+				end++
+			}
+			if end < len(s) {
+				// Include the entire sequence without counting visible width.
+				result += s[i : end+1]
+				i = end + 1
+				continue
+			}
+		}
+
+		// Regular character.
+		if visibleWidth >= maxCols {
+			result += ellipsis
+			break
+		}
+		result += string(s[i])
+		visibleWidth++
+		i++
+	}
+
+	return safeLineWithReset(result)
+}
+
+// humanTimeOfDay formats a time string for display within a task (drop the
+// date and nanoseconds, show only HH:MM:SS).
+func humanTimeOfDay(ts string) string {
+	// ts is expected to be RFC3339 with nanoseconds, e.g. "2026-08-08T15:04:05.123456789Z"
+	// Extract time-of-day: position 11–19 is HH:MM:SS.
+	if len(ts) >= 19 {
+		return ts[11:19]
+	}
+	return ts
+}
+
+// durationHuman formats elapsed milliseconds as a human-readable duration string.
+func durationHuman(millis int64) string {
+	if millis < 1000 {
+		return fmt.Sprintf("%dms", millis)
+	}
+	secs := millis / 1000
+	if secs < 60 {
+		return fmt.Sprintf("%ds", secs)
+	}
+	mins := secs / 60
+	secs = secs % 60
+	if secs == 0 {
+		return fmt.Sprintf("%dm", mins)
+	}
+	return fmt.Sprintf("%dm%ds", mins, secs)
+}
