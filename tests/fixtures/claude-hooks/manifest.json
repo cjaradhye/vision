@@ -1,0 +1,118 @@
+{
+  "fixtures": [
+    {
+      "file": "prompt_submitted.json",
+      "description": "Documented UserPromptSubmit hook payload.",
+      "valid_json": true,
+      "category": "prompt_submission",
+      "expect_event_type": "prompt_submitted",
+      "expect_actor": "claude",
+      "expect_status": "observed"
+    },
+    {
+      "file": "tool_pre_use.json",
+      "description": "Documented PreToolUse hook payload.",
+      "valid_json": true,
+      "category": "tool_pre_use",
+      "expect_event_type": "tool_pre_use",
+      "expect_actor": "claude",
+      "expect_status": "started"
+    },
+    {
+      "file": "tool_post_use.json",
+      "description": "Documented PostToolUse hook payload for a successful non-editing tool call.",
+      "valid_json": true,
+      "category": "tool_post_use",
+      "expect_event_type": "tool_post_use",
+      "expect_actor": "claude",
+      "expect_status": "completed"
+    },
+    {
+      "file": "tool_failure.json",
+      "description": "PostToolUse hook payload whose tool_response reports an error; derived tool_failure category.",
+      "valid_json": true,
+      "category": "tool_failure",
+      "expect_event_type": "tool_failure",
+      "expect_actor": "claude",
+      "expect_status": "failed"
+    },
+    {
+      "file": "hook_file_changed.json",
+      "description": "PostToolUse hook payload for a file-editing tool (Edit); derived file_change category.",
+      "valid_json": true,
+      "category": "file_change",
+      "expect_event_type": "hook_file_changed",
+      "expect_actor": "claude",
+      "expect_status": "observed"
+    },
+    {
+      "file": "permission_decision.json",
+      "description": "Documented Notification hook payload; normalized to permission_decision.",
+      "valid_json": true,
+      "category": "permission_decision",
+      "expect_event_type": "permission_decision",
+      "expect_actor": "claude",
+      "expect_status": "observed"
+    },
+    {
+      "file": "session_started.json",
+      "description": "Documented SessionStart hook payload.",
+      "valid_json": true,
+      "category": "session_start",
+      "expect_event_type": "session_started",
+      "expect_actor": "claude",
+      "expect_status": "started"
+    },
+    {
+      "file": "session_ended.json",
+      "description": "Documented SessionEnd hook payload.",
+      "valid_json": true,
+      "category": "session_end",
+      "expect_event_type": "session_ended",
+      "expect_actor": "claude",
+      "expect_status": "completed"
+    },
+    {
+      "file": "unknown_event.json",
+      "description": "Valid JSON with a documented but unmapped hook_event_name (PreCompact); must become hook_unknown while retaining the original type string.",
+      "valid_json": true,
+      "category": "unknown",
+      "expect_event_type": "hook_unknown",
+      "expect_actor": "claude",
+      "expect_status": "unknown",
+      "expect_original_type": "PreCompact"
+    },
+    {
+      "file": "malformed.json",
+      "description": "Truncated/invalid JSON; must never crash or block, must produce a diagnostic, and must not synthesize a normalized event.",
+      "valid_json": false,
+      "category": "unknown",
+      "expect_event_type": "",
+      "expect_actor": "",
+      "expect_status": ""
+    },
+    {
+      "file": "extra_fields.json",
+      "description": "Known PostToolUse event with unrelated extra top-level fields mixed in; the fields must be retained in the stored payload, not dropped.",
+      "valid_json": true,
+      "category": "tool_post_use",
+      "expect_event_type": "tool_post_use",
+      "expect_actor": "claude",
+      "expect_status": "completed",
+      "expect_retained_fields": [
+        "vision_fixture_extra_string",
+        "vision_fixture_extra_object",
+        "vision_fixture_extra_array"
+      ]
+    },
+    {
+      "file": "delayed_session_ended.json",
+      "description": "A SessionEnd payload used to simulate late/out-of-order hook delivery; Vision must record it on its own append sequence regardless of arrival order.",
+      "valid_json": true,
+      "category": "session_end",
+      "expect_event_type": "session_ended",
+      "expect_actor": "claude",
+      "expect_status": "completed"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "session_id": "fixture-claude-session-1",
+  "transcript_path": "/tmp/fixture/transcript.jsonl",
+  "cwd": "/tmp/fixture/repo",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "go test ./nonexistent/...",
+    "description": "Run a package that does not exist"
+  },
+  "tool_response": {
+    "stdout": "",
+    "stderr": "no packages to test\n",
+    "exit_code": 1,
+    "error": "command exited with a non-zero status"
+  }
+}
